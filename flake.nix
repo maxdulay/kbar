@@ -45,7 +45,7 @@
           packages.default = rustPackage "";
           packages.kbar = rustPackage "";
           devShells.default = pkgs.mkShell {
-            nativeBuildInputs = buildDeps ++ pkgs.rustc;
+            nativeBuildInputs = buildDeps ++ runtimeDeps ++ [ pkgs.rustc ];
             LIBCLANG_PATH = "${pkgs.llvmPackages.libclang.lib}/lib";
           };
         };

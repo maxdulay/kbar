@@ -17,6 +17,7 @@ neli = { version = "0.7.3", features = ["tokio", "async"] }
 neli-proc-macros = "0.2.0"
 futures-lite = "2.6.0"
 async-stream = "0.3.6"
+libc = "0.2.178"
 
 [profile.dev]
 opt-level = 1

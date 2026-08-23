@@ -147,7 +147,7 @@ impl App {
                     if let Some(workspace_type) = monitor_event_data.workspace_name {
                         let mut i = 0;
                         let name = workspace_type.to_string();
-                        for workspace in self.hyprland_state.workspaces.clone() {
+                        for workspace in &self.hyprland_state.workspaces {
                             if name == workspace.1 {
                                 self.hyprland_state.activeworkspaceindex = i;
                                 break;
