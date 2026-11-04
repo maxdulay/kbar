@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -7,7 +9,7 @@ use ratatui::{
 
 use hyprland::{
     data::{Clients, Workspaces},
-    shared::HyprData,
+    shared::{Address, HyprData},
 };
 
 #[derive(Debug, Clone)]
@@ -18,12 +20,27 @@ pub struct HyprlandState {
     pub activewindow: String,
 }
 
+pub fn address_to_num(address: &Option<Address>) -> i32 {
+    if let Some(s) = address {
+        if let Ok(num) = s.parse::<i32>() {
+            return num;
+        }
+        if let Some(c) = s.chars().next() {
+            -(c as i32)
+        } else {
+            0 
+        }
+    } else {
+        0
+    }
+}
+
 impl HyprlandState {
     pub fn new() -> Self {
         let hyprworkspaces = Workspaces::get().unwrap();
         let mut workspaces = hyprworkspaces
             .iter()
-            .map(|workspace| (workspace.id, workspace.name.clone()))
+            .map(|workspace| (address_to_num(&workspace.address), workspace.name.clone()))
             .collect::<Vec<(i32, String)>>();
         workspaces.sort_by(|a, b| a.0.cmp(&b.0));
         let clients = Clients::get().unwrap();
@@ -52,7 +69,7 @@ impl StatefulWidget for HyprlandWorkSpaceWidget {
     type State = HyprlandState;
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut HyprlandState) {
         let highlight_style = (Color::Black, Color::Blue);
-        let workspace_num = state.workspaces.len()-1;
+        let workspace_num = state.workspaces.len() - 1;
         Tabs::new(
             state
                 .workspaces

@@ -8,7 +8,7 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 
 use crate::batterywidget::BatteryState;
 use crate::event::{Event, EventHandler};
-use crate::hyprlandwidget::HyprlandState;
+use crate::hyprlandwidget::{HyprlandState, address_to_num};
 use crate::networkwidget::NetworkState;
 use crate::pipemon::PipeWireEvent;
 use crate::pipewirewidget::PipewireState;
@@ -97,7 +97,7 @@ impl App {
                 HyprlandEvent::WorkspaceChanged(workspace_event_data) => {
                     let mut i = 0;
                     for workspace in &self.hyprland_state.workspaces {
-                        if workspace_event_data.id == workspace.0 {
+                        if address_to_num(&workspace_event_data.address) == workspace.0 {
                             self.hyprland_state.activeworkspaceindex = i;
                             break;
                         }
@@ -108,7 +108,7 @@ impl App {
                     match self
                         .hyprland_state
                         .workspaces
-                        .binary_search_by_key(&workspace_event_data.id, |&(a, _)| a)
+                        .binary_search_by_key(&address_to_num(&workspace_event_data.address), |&(a, _)| a)
                     {
                         Ok(pos) => {
                             self.hyprland_state.workspaces.remove(pos);
@@ -123,14 +123,14 @@ impl App {
                     match self
                         .hyprland_state
                         .workspaces
-                        .binary_search_by_key(&workspace_event_data.id, |&(a, _)| a)
+                        .binary_search_by_key(&address_to_num(&workspace_event_data.address), |&(a, _)| a)
                     {
                         Ok(_pos) => {}
                         Err(pos) => {
                             self.hyprland_state.workspaces.insert(
                                 pos,
                                 (
-                                    workspace_event_data.id,
+                                    address_to_num(&workspace_event_data.address),
                                     workspace_event_data.name.to_string(),
                                 ),
                             );
@@ -144,9 +144,9 @@ impl App {
                     }
                 }
                 HyprlandEvent::ActiveMonitorChanged(monitor_event_data) => {
-                    if let Some(workspace_type) = monitor_event_data.workspace_name {
+                    if let Some(workspace) = monitor_event_data.workspace {
                         let mut i = 0;
-                        let name = workspace_type.to_string();
+                        let name = workspace.name;
                         for workspace in &self.hyprland_state.workspaces {
                             if name == workspace.1 {
                                 self.hyprland_state.activeworkspaceindex = i;
