@@ -40,7 +40,7 @@
                 cargoLock = {
                   lockFile = ./Cargo.lock;
                   outputHashes = {
-                    "hyprland-0.7.0" = "sha256-TwUTVqNdpxTCcZYnGcGxg52ldBoq41pz6hOVpGAVEvs=";
+                    "hyprland-0.7.0" = "sha256-1cmM0RC+daZ7wVdAGIbXKZg44ori30jJn60ocCzEuFo=";
                   };
                 };
                 buildFeatures = features;

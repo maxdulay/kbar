@@ -2,7 +2,7 @@ use pipewire::metadata::{Metadata, MetadataListener};
 use pipewire::node::{Node, NodeListener};
 use pipewire::spa::param::ParamType;
 use pipewire::types::ObjectType;
-use pipewire::{context::Context, main_loop::MainLoop};
+use pipewire::{context::ContextRc, main_loop::MainLoopRc};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -31,13 +31,13 @@ pub fn deserialize(param: Option<&Pod>) -> Option<Object> {
 }
 
 pub fn pw_monitor(sender: mpsc::UnboundedSender<Event>) {
-    tokio::spawn(async move {
-        let mainloop = MainLoop::new(None).unwrap();
-        let context = Context::new(&mainloop).unwrap();
-        let core = context.connect(None).unwrap();
+    std::thread::spawn(move || {
+        let mainloop = MainLoopRc::new(None).unwrap();
+        let context = ContextRc::new(&mainloop, None).unwrap();
+        let core = context.connect_rc(None).unwrap();
 
-        let registry = Rc::new(core.get_registry().unwrap());
-        let registry_weak = Rc::downgrade(&registry);
+        let registry = core.get_registry_rc().unwrap();
+        let registry_weak = registry.downgrade();
 
         let nodes = Rc::new(RefCell::new(Vec::<(Node, NodeListener)>::new()));
         let metadatas = Rc::new(RefCell::new(Vec::<(Metadata, MetadataListener)>::new()));
@@ -55,7 +55,9 @@ pub fn pw_monitor(sender: mpsc::UnboundedSender<Event>) {
                             let listener = node
                                 .add_listener_local()
                                 .info(move |info| {
-                                    if let Some(name) = info.props().unwrap().get("node.name") {
+                                    if let Some(name) =
+                                        info.props().and_then(|props| props.get("node.name"))
+                                    {
                                         __sender
                                             .send(Event::UpdatePipeWireState(
                                                 PipeWireEvent::UpdateNodeId(
@@ -67,45 +69,39 @@ pub fn pw_monitor(sender: mpsc::UnboundedSender<Event>) {
                                     }
                                 })
                                 .param(move |_seq, id, _index, _next, param| {
+                                    if id != ParamType::Props {
+                                        return;
+                                    }
                                     if let Some(param) = deserialize(param) {
-                                        if id == ParamType::Props {
-                                            for property in param.clone().properties {
-                                                match property.key {
-                                                    65540 => { // Mute event
-                                                        if let Value::Bool(mute_bool) =
-                                                            property.value
-                                                        {
-                                                            _sender
-                                                                .send(Event::UpdatePipeWireState(
-                                                                    PipeWireEvent::UpdateMuted(
-                                                                        obj_id, mute_bool,
-                                                                    ),
-                                                                ))
-                                                                .unwrap();
-                                                        }
+                                        for property in param.properties {
+                                            match property.key {
+                                                libspa::sys::SPA_PROP_mute => {
+                                                    if let Value::Bool(mute_bool) = property.value {
+                                                        _sender
+                                                            .send(Event::UpdatePipeWireState(
+                                                                PipeWireEvent::UpdateMuted(
+                                                                    obj_id, mute_bool,
+                                                                ),
+                                                            ))
+                                                            .unwrap();
                                                     }
-
-                                                    65544 => { // Volume change event
-                                                        if let Value::ValueArray(
-                                                            ValueArray::Float(floats),
-                                                        ) = property.value
-                                                        {
-                                                            _sender
-                                                                .send(Event::UpdatePipeWireState(
-                                                                    PipeWireEvent::UpdateVolumes(
-                                                                        obj_id, floats,
-                                                                    ),
-                                                                ))
-                                                                .unwrap();
-                                                        }
-                                                    }
-                                                    _ => (),
                                                 }
+                                                libspa::sys::SPA_PROP_channelVolumes => {
+                                                    if let Value::ValueArray(ValueArray::Float(
+                                                        floats,
+                                                    )) = property.value
+                                                    {
+                                                        _sender
+                                                            .send(Event::UpdatePipeWireState(
+                                                                PipeWireEvent::UpdateVolumes(
+                                                                    obj_id, floats,
+                                                                ),
+                                                            ))
+                                                            .unwrap();
+                                                    }
+                                                }
+                                                _ => (),
                                             }
-                                        }
-                                        match id {
-                                            ParamType::Props => {}
-                                            _ => (),
                                         }
                                     }
                                 })
@@ -119,19 +115,17 @@ pub fn pw_monitor(sender: mpsc::UnboundedSender<Event>) {
                             let listener = metadata
                                 .add_listener_local()
                                 .property(move |_subject, key, _type, value| {
-                                    if let Some(key) = key {
-                                        if key == "default.audio.sink" {
-                                            let name = value.unwrap_or("{\"name\":\"\"}");
-                                            _sender
-                                                .send(Event::UpdatePipeWireState(
-                                                    PipeWireEvent::SetDefaultSinkName(
-                                                        name.get(9..(name.len() - 2))
-                                                            .unwrap()
-                                                            .to_string(),
-                                                    ),
-                                                ))
-                                                .unwrap();
-                                        }
+                                    if key == Some("default.audio.sink") {
+                                        let name = value.unwrap_or("{\"name\":\"\"}");
+                                        _sender
+                                            .send(Event::UpdatePipeWireState(
+                                                PipeWireEvent::SetDefaultSinkName(
+                                                    name.get(9..(name.len() - 2))
+                                                        .unwrap()
+                                                        .to_string(),
+                                                ),
+                                            ))
+                                            .unwrap();
                                     }
                                     0
                                 })

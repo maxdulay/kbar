@@ -83,10 +83,10 @@ impl StatefulWidget for BatteryWidget {
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut BatteryState) {
         let icon = match state.state {
             BatteryChargingState::Charging => {
-                ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰁹"][(state.capacity) / 10]
+                ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", ""][((state.capacity) / 10).clamp(0, 10)]
             }
             BatteryChargingState::Discharging => {
-                ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"][(state.capacity) / 10]
+                ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"][((state.capacity) / 10).clamp(0,10)]
             }
         };
         Paragraph::new(format!("{} {}%", icon, state.capacity))

@@ -11,8 +11,8 @@ tokio = { version = "1.40.0", features = ["full"] }
 hyprland = { git = "https://github.com/romanstingler/hyprland-rs-next", commit = "7c2f69f8be78d89b58720bce7cad03b82e99baa3" }
 error = "0.1.9"
 chrono = "0.4.41"
-pipewire = "0.8.0"
-libspa = "0.8.0"
+pipewire = "0.10"
+libspa = "0.10"
 neli = { version = "0.7.3", features = ["tokio", "async"] }
 neli-proc-macros = "0.2.0"
 futures-lite = "2.6.0"
